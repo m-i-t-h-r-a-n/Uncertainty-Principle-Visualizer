@@ -51,8 +51,8 @@ PANEL_LEFT_FRACTION  = 0.30     # data + controls panel
 PANEL_RIGHT_FRACTION = 0.68     # main visualization panel
 PANEL_GAP            = 0.02     # gap between panels
 
-# ─── Arrow Normalization ──────────────────────────────────────────────────────
-SIGMA_P_MIN      = 0.10      # corresponds to sigma_x = 5.0
-SIGMA_P_MAX      = 1.00      # corresponds to sigma_x = 0.5
-ARROW_MAX_FRACTION = 0.45    # max fraction of panel width
-ARROW_Y          = 0.08      # y position above reference line
+# ─── Momentum Arrows ──────────────────────────────────────────────────────────
+ARROW_N          = 80       # number of arrows sampled
+ARROW_ALPHA_MIN  = 0.05     # minimum arrow opacity
+ARROW_ALPHA_MAX  = 0.9      # maximum arrow opacity
+ARROW_MAX_FRACTION = 0.45   # max arrow length as fraction of panel width
