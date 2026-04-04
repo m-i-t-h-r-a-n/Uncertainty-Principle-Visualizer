@@ -9,6 +9,7 @@ Single file for all style data. Includes
  - Probability cloud constants
  - Momentum arrow constants
  - Layout constants
+ - Arrow constants
 
 To change any visual property globally, change it here.
 '''
@@ -49,3 +50,9 @@ ARROW_HEAD_LENGTH   = 0.015
 PANEL_LEFT_FRACTION  = 0.30     # data + controls panel
 PANEL_RIGHT_FRACTION = 0.68     # main visualization panel
 PANEL_GAP            = 0.02     # gap between panels
+
+# ─── Arrow Normalization ──────────────────────────────────────────────────────
+SIGMA_P_MIN      = 0.10      # corresponds to sigma_x = 5.0
+SIGMA_P_MAX      = 1.00      # corresponds to sigma_x = 0.5
+ARROW_MAX_FRACTION = 0.45    # max fraction of panel width
+ARROW_Y          = 0.08      # y position above reference line
