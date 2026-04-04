@@ -13,14 +13,14 @@ size and decreasing alpha on top of each other.
 
 INPUT
 ---
-ax       : matplotlib Axes — the main visualization panel
-x        : np.ndarray — spatial grid from make_grid()
+ax : matplotlib Axes — the main visualization panel
+x : np.ndarray — spatial grid from make_grid()
 psi_norm : np.ndarray — normalized wavefunction
-
+gi
 OUTPUT
 ---
 artists : list of matplotlib Artist objects
-          returned so update.py can remove and redraw on slider change
+    returned so update.py can remove and redraw on slider change
 '''
 
 import numpy as np
