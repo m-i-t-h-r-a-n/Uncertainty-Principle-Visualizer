@@ -8,6 +8,11 @@ The cloud represents |psi(x)|^2 — the probability density of finding
 the particle at position x. Dots are sampled randomly according to this
 density so high-probability regions appear brighter and more populated.
 
+Dot color encodes local probability density — cyan at high probability
+(well-localized regions), shifting through green to yellow at low
+probability (uncertain regions). This encodes position uncertainty
+directly in the color of the cloud.
+
 A glow effect is achieved by layering three scatter plots with increasing
 size and decreasing alpha on top of each other.
 
@@ -16,15 +21,16 @@ INPUT
 ax : matplotlib Axes — the main visualization panel
 x : np.ndarray — spatial grid from make_grid()
 psi_norm : np.ndarray — normalized wavefunction
-gi
+
 OUTPUT
 ---
 artists : list of matplotlib Artist objects
-    returned so update.py can remove and redraw on slider change
+          returned so update.py can remove and redraw on slider change
 '''
 
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 from style import *
 
 
@@ -33,7 +39,8 @@ def draw_cloud(ax, x, psi_norm):
     Draw the position probability cloud on ax.
 
     Samples dot positions randomly from |psi_norm|^2 and renders
-    three layered scatter plots to create a glow effect.
+    three layered scatter plots to create a glow effect. Dot color
+    encodes local probability density — cyan (high) to yellow (low).
 
     Parameters
     ----------
@@ -59,9 +66,25 @@ def draw_cloud(ax, x, psi_norm):
     # ── Sample dot x-positions from the probability distribution ─────────────
     indices = np.random.choice(len(x), size=CLOUD_N_POINTS, p=prob)
     dot_x = x[indices]
-
-    # All dots sit on y=0 — this is a 1D visualization
     dot_y = np.zeros(CLOUD_N_POINTS)
+
+    # ── Compute per-dot color from local probability density ──────────────────
+    # Each dot's color maps from its probability value
+    # High prob → cyan (#9EDBE2), Low prob → yellow (#FFE066)
+    # via green (#00FF88) as midpoint
+    dot_prob = prob[indices]
+    dot_prob_norm = (dot_prob - dot_prob.min()) / (dot_prob.max() - dot_prob.min() + 1e-10)
+
+    # Build colormap: yellow → green → cyan
+    cmap = mcolors.LinearSegmentedColormap.from_list(
+        'uncertainty',
+        [
+            '#FFE066',   # yellow — low probability, high uncertainty
+            '#00FF88',   # green — midpoint
+            COLOR_POSITION,  # cyan — high probability, well localized
+        ]
+    )
+    dot_colors = cmap(dot_prob_norm)
 
     # ── Draw reference line ───────────────────────────────────────────────────
     line = ax.axhline(
@@ -74,8 +97,6 @@ def draw_cloud(ax, x, psi_norm):
     artists.append(line)
 
     # ── Draw glow layers (outermost to innermost) ─────────────────────────────
-    # Each layer: larger size, lower alpha — creates soft glow effect
-    # Layer definitions: (size, alpha)
     layers = [
         (CLOUD_DOT_SIZE_MAX * 3.0, 0.03),   # outermost — large, almost invisible
         (CLOUD_DOT_SIZE_MAX * 1.5, 0.08),   # middle — medium glow
@@ -87,34 +108,35 @@ def draw_cloud(ax, x, psi_norm):
             dot_x,
             dot_y,
             s=size,
-            c=COLOR_POSITION,
+            c=dot_colors,
             alpha=alpha,
-            linewidths=0,       # no edge lines on dots
+            linewidths=0,
             zorder=2
         )
         artists.append(scatter)
 
     # ── Set axis limits ───────────────────────────────────────────────────────
     ax.set_xlim(x[0], x[-1])
-    ax.set_ylim(-1, 1)          # cloud sits at y=0, space above and below
+    ax.set_ylim(-1, 1)
 
     return artists
 
 
 if __name__ == "__main__":
-
+    import os
     import sys
-    sys.path.append('..')
+
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    psi_ops_path = os.path.join(project_root, 'psi-operations')
+
+    if project_root not in sys.path:
+        sys.path.append(project_root)
+    if psi_ops_path not in sys.path:
+        sys.path.append(psi_ops_path)
+
     from physics.grid import make_grid
     from physics.wavefunctions import gaussian
-    try:
-        from physics.psi_operations.normalize import normalize
-    except Exception as e:
-        # Fallback: implement a minimal normalize if module path isn't available
-        import numpy as _np
-        def normalize(psi, dx):
-            # simple L2 normalization with spacing dx included if needed
-            return psi / (_np.sqrt((_np.abs(psi)**2).sum()) * dx)
+    from normalize import normalize
     from layout import make_layout
 
     # Set up physics
