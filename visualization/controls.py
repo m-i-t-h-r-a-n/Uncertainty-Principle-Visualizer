@@ -1,75 +1,61 @@
 # type: ignore
 '''
-PURPOSE
----
 Creates the interactive controls for the uncertainty principle visualizer.
 
-Contains a sigma_x slider and a wavefunction selector (RadioButtons).
-Both widgets are styled to match the dark aesthetic of the visualizer.
+make_controls(ax_right, ax_main) → slider, radio, toggle_btn, toggle_ax
 
-The slider controls position uncertainty sigma_x.
-The wavefunction selector switches between available wavefunction types.
+  slider     : σ_x slider (range 0.5–5.0, initial 2.0)
+  radio      : wavefunction selector (Gaussian, Square Pulse, Superposed Gaussian)
+  toggle_btn : Button widget that toggles the |ψ|² curve overlay
+  toggle_ax  : the inset Axes hosting the toggle button
 
-Widgets are returned so update.py can register callbacks on them.
-
-INPUT
----
-ax_controls : matplotlib Axes — the controls panel (bottom left)
-
-OUTPUT
----
-slider      : matplotlib Slider object
-radio       : matplotlib RadioButtons object
+The toggle button callback is registered in update.py via closure.
 '''
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.widgets import Slider, RadioButtons
+from matplotlib.widgets import Slider, RadioButtons, Button
 from matplotlib.collections import PathCollection
-from style import *
+from visualization.style import *
 
 
-def make_controls(ax_controls):
-    """
-    Create and style the sigma_x slider and wavefunction selector.
+def make_controls(ax_right, ax_main):
+    '''
+    Create and style all interactive widgets.
 
     Parameters
     ----------
-    ax_controls : matplotlib Axes
-        The controls panel to draw widgets into.
+    ax_right : matplotlib Axes — right panel (hosts slider and radio)
+    ax_main  : matplotlib Axes — main panel (hosts toggle button)
 
     Returns
     -------
-    slider : matplotlib Slider
-        The sigma_x slider widget.
-    radio : matplotlib RadioButtons
-        The wavefunction selector widget.
-    """
+    slider     : matplotlib Slider
+    radio      : matplotlib RadioButtons
+    toggle_btn : matplotlib Button
+    toggle_ax  : matplotlib Axes hosting the toggle button
+    '''
 
-    # Hide the controls axes itself — widgets draw into sub-axes 
-    ax_controls.set_visible(False)
-    fig = ax_controls.get_figure()
+    fig = ax_right.get_figure()
+    pos = ax_right.get_position()
 
-    # Get controls panel position in figure coordinates 
-    pos = ax_controls.get_position()
     left   = pos.x0
     bottom = pos.y0
     width  = pos.width
     height = pos.height
 
-    # Slider label 
-    label_ax = fig.add_axes([left, bottom + height * 0.72, width * 0.65, 0.03])
-    label_ax.set_visible(False)
+    # Controls occupy the bottom 22% of ax_right in figure coords
+    ctrl_bottom = bottom
+    ctrl_height = height * 0.22
 
-    # Slider axes 
+    # ── Slider ────────────────────────────────────────────────────────────────
     slider_ax = fig.add_axes(
-        [left + width * 0.05, bottom + height * 0.55, width * 0.60, 0.02],
+        [left + width * 0.05, ctrl_bottom + ctrl_height * 0.62, width * 0.88, 0.015],
         facecolor=COLOR_BACKGROUND
     )
     for spine in slider_ax.spines.values():
         spine.set_visible(False)
 
-    # Create slider 
     slider = Slider(
         ax=slider_ax,
         label='',
@@ -78,78 +64,70 @@ def make_controls(ax_controls):
         valinit=2.0,
         color=COLOR_POSITION,
     )
-
-    # Style slider 
     slider.poly.set_visible(False)
-    slider.track.set_color(COLOR_AXIS)
+    slider.track.set_color(COLOR_BORDER)
     slider.track.set_linewidth(1.5)
     slider.valtext.set_visible(False)
 
-    # Slider annotations 
+    # Slider labels
     fig.text(
-        left + width * 0.03,
-        bottom + height * 0.63,
-        r'$\sigma_x$ — position uncertainty',
+        left + width * 0.05,
+        ctrl_bottom + ctrl_height * 0.88,
+        'σₓ — position uncertainty',
         color=COLOR_TEXT_DIM,
-        fontsize=FONT_TICK,
+        fontsize=FONT_SIZE_LABEL,
         fontfamily=FONT_FAMILY,
         va='bottom'
     )
-
     fig.text(
-        left + width * 0.03,
-        bottom + height * 0.48,
+        left + width * 0.05,
+        ctrl_bottom + ctrl_height * 0.55,
         'narrow',
         color=COLOR_TEXT_DIM,
-        fontsize=FONT_TICK,
+        fontsize=FONT_SIZE_LABEL,
         fontfamily=FONT_FAMILY,
         ha='left',
         va='top'
     )
-
     fig.text(
-        left + width * 0.68,
-        bottom + height * 0.48,
+        left + width * 0.93,
+        ctrl_bottom + ctrl_height * 0.55,
         'broad',
         color=COLOR_TEXT_DIM,
-        fontsize=FONT_TICK,
+        fontsize=FONT_SIZE_LABEL,
         fontfamily=FONT_FAMILY,
         ha='right',
         va='top'
     )
 
-    # Wavefunction selector label
+    # ── Wavefunction radio buttons ─────────────────────────────────────────────
     fig.text(
-        left + width * 0.03,
-        bottom + height * 0.38,
+        left + width * 0.05,
+        ctrl_bottom + ctrl_height * 0.44,
         'wavefunction',
         color=COLOR_TEXT_DIM,
-        fontsize=FONT_TICK,
+        fontsize=FONT_SIZE_LABEL,
         fontfamily=FONT_FAMILY,
         va='top'
     )
 
-    # RadioButtons axes
     radio_ax = fig.add_axes(
-        [left + width * 0.03, bottom, width * 0.65, height * 0.35],
+        [left + width * 0.05, ctrl_bottom, width * 0.88, ctrl_height * 0.40],
         facecolor=COLOR_BACKGROUND
     )
     for spine in radio_ax.spines.values():
         spine.set_visible(False)
 
-    # Create RadioButtons 
     radio = RadioButtons(
         radio_ax,
         labels=['Gaussian', 'Square Pulse', 'Superposed Gaussian'],
         active=0,
     )
 
-    # Style RadioButtons 
     buttons = getattr(radio, 'circles', None) or getattr(radio, '_buttons', [])
     n_labels = len(radio.labels)
 
     if isinstance(buttons, PathCollection):
-        # New matplotlib API: circles is a PathCollection (scatter-based)
         fcolors = [COLOR_BACKGROUND] * n_labels
         ecolors = [COLOR_TEXT_DIM] * n_labels
         fcolors[0] = COLOR_POSITION
@@ -164,35 +142,40 @@ def make_controls(ax_controls):
             btn.set_facecolor(COLOR_BACKGROUND)
             btn.set_edgecolor(COLOR_TEXT_DIM)
             btn.set_linewidth(0.8)
-        # Active button styling
         if buttons:
             buttons[0].set_edgecolor(COLOR_POSITION)
             buttons[0].set_facecolor(COLOR_POSITION)
 
     for label in radio.labels:
         label.set_color(COLOR_TEXT_DIM)
-        label.set_fontsize(FONT_TICK)
+        label.set_fontsize(FONT_SIZE_LABEL)
         label.set_fontfamily(FONT_FAMILY)
 
-    return slider, radio
+    # ── Toggle button on ax_main ──────────────────────────────────────────────
+    toggle_ax = ax_main.inset_axes([0.82, 0.88, 0.14, 0.07])
+    toggle_ax.set_facecolor(COLOR_SURFACE)
+    for spine in toggle_ax.spines.values():
+        spine.set_edgecolor(COLOR_BORDER)
+        spine.set_linewidth(0.5)
+
+    toggle_btn = Button(toggle_ax, '|ψ|² curve', color=COLOR_SURFACE, hovercolor=COLOR_SURFACE)
+    toggle_btn.label.set_color(COLOR_POSITION)
+    toggle_btn.label.set_fontsize(FONT_SIZE_LABEL)
+    toggle_btn.label.set_fontfamily(FONT_FAMILY)
+
+    return slider, radio, toggle_btn, toggle_ax
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     import os
     import sys
 
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-    psi_ops_path = os.path.join(project_root, 'psi-operations')
-
     if project_root not in sys.path:
-        sys.path.append(project_root)
-    if psi_ops_path not in sys.path:
-        sys.path.append(psi_ops_path)
+        sys.path.insert(0, project_root)
 
-    from layout import make_layout
+    from visualization.layout import make_layout
 
-    fig, ax_main, ax_hyperbola, ax_curves, ax_controls = make_layout()
-
-    slider, radio = make_controls(ax_controls)
-
+    fig, ax_main, ax_right = make_layout()
+    slider, radio, toggle_btn, toggle_ax = make_controls(ax_right, ax_main)
     plt.show()

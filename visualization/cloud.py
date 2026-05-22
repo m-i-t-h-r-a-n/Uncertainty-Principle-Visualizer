@@ -31,7 +31,7 @@ artists : list of matplotlib Artist objects
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
-from style import *
+from visualization.style import *
 
 
 def draw_cloud(ax, x, psi_norm):
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     from physics.grid import make_grid
     from physics.wavefunctions import gaussian
     from normalize import normalize
-    from layout import make_layout
+    from visualization.layout import make_layout
 
     # Set up physics
     x, dx = make_grid(L=10, N=1000)
